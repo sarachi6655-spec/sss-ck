@@ -2949,7 +2949,7 @@ class _CKEditorWebViewState extends State<CKEditorWebView> {
       const text = document.getElementById('btn-call-api-text');
       if (btn) btn.disabled = true;
       if (spinner) spinner.style.display = 'inline-block';
-      if (text) text.textContent = 'Genie is writing…;
+      if (text) text.textContent = 'Genie is writing…';
 
       // Send the reviewed/edited prompt text to Flutter / backend API
       postToFlutter({ type: 'ai_generate_request', text: promptText });

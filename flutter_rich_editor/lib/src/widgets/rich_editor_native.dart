@@ -305,7 +305,9 @@ class _RichEditorNativeState extends State<RichEditorNative> {
   void _handleCanvasTap() {
     if (widget.config.readOnly) return;
 
-    if (widget.controller.document.isEmpty) {
+    // Only create a fresh paragraph when there is nothing to focus. Checking
+    // isEmpty here would wipe blank lines the user typed.
+    if (widget.controller.document.nodes.isEmpty) {
       final EditorNode emptyNode = EditorNode.paragraph(
         id: 'node_${DateTime.now().microsecondsSinceEpoch}',
         text: '',

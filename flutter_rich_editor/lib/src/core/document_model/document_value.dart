@@ -64,10 +64,57 @@ class DocumentValue {
     return raw;
   }
 
-  bool get isEmpty =>
-      nodes.isEmpty || (nodes.length == 1 && nodes.first.text.isEmpty && nodes.first.children.isEmpty);
+  /// Whether the document has no meaningful content.
+  ///
+  /// Images, videos, embeds, tables, dividers and unknown node types always
+  /// count as content. Text blocks count only when they contain visible text
+  /// or inline media; blocks holding nothing but whitespace, `&nbsp;` or
+  /// `<br>` are treated as blank, however many of them there are.
+  bool get isEmpty => !nodes.any(_hasContent);
 
   bool get isNotEmpty => !isEmpty;
+
+  static const Set<String> _textBlockTypes = <String>{
+    'paragraph',
+    'heading',
+    'list',
+    'list_item',
+    'blockquote',
+    'code_block',
+  };
+
+  static final RegExp _inlineMediaRegExp = RegExp(
+    r'<(img|video|audio|iframe|object|embed|svg|canvas|oembed)\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _blankEntityRegExp = RegExp(
+    r'&(nbsp|#160|#xa0|ensp|emsp|thinsp|zwsp|#8203|#x200b);',
+    caseSensitive: false,
+  );
+
+  static final RegExp _blankCharsRegExp =
+      RegExp('[\\s  -​    　﻿]');
+
+  static bool _hasContent(EditorNode node) {
+    if (!_textBlockTypes.contains(node.type)) {
+      return true;
+    }
+    if (_textHasContent(node.text)) {
+      return true;
+    }
+    return node.children.any(_hasContent);
+  }
+
+  static bool _textHasContent(String text) {
+    if (text.isEmpty) return false;
+    if (_inlineMediaRegExp.hasMatch(text)) return true;
+    final String visible = text
+        .replaceAll(_htmlTagRegExp, '')
+        .replaceAll(_blankEntityRegExp, '')
+        .replaceAll(_blankCharsRegExp, '');
+    return visible.isNotEmpty;
+  }
 
   int get length => plainText.length;
 
