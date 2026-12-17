@@ -2062,7 +2062,13 @@ class _CKEditorWebViewState extends State<CKEditorWebView> {
     #fallback-content[dir="rtl"] table td,
     #fallback-content[dir="rtl"] table th {
       direction: rtl !important;
-      text-align: right !important;
+    }
+    /* Default alignment is inherited from the editable; blocks and cells keep their own (inline) alignment */
+    .ck-content[dir="rtl"] table td,
+    .ck-content[dir="rtl"] table th,
+    #fallback-content[dir="rtl"] table td,
+    #fallback-content[dir="rtl"] table th {
+      text-align: right;
     }
     .ck-content[dir="rtl"] ul,
     .ck-content[dir="rtl"] ol,
@@ -2103,7 +2109,6 @@ class _CKEditorWebViewState extends State<CKEditorWebView> {
     #fallback-content[dir="ltr"] table td,
     #fallback-content[dir="ltr"] table th {
       direction: ltr !important;
-      text-align: left !important;
     }
 
     /* ====== PRINT STYLES ====== */
@@ -2944,7 +2949,7 @@ class _CKEditorWebViewState extends State<CKEditorWebView> {
       const text = document.getElementById('btn-call-api-text');
       if (btn) btn.disabled = true;
       if (spinner) spinner.style.display = 'inline-block';
-      if (text) text.textContent = 'Calling API…';
+      if (text) text.textContent = 'Genie is writing…;
 
       // Send the reviewed/edited prompt text to Flutter / backend API
       postToFlutter({ type: 'ai_generate_request', text: promptText });
@@ -5230,6 +5235,7 @@ class _CKEditorWebViewState extends State<CKEditorWebView> {
 
     function changeLanguage(dir, notify = true) {
       dir = (dir === 'rtl') ? 'rtl' : 'ltr';
+      const previousDir = currentTextDir;
       currentTextDir = dir;
 
       const sel = document.getElementById('select-dir');
@@ -5274,7 +5280,11 @@ class _CKEditorWebViewState extends State<CKEditorWebView> {
                 if (schema.checkAttribute(item, 'dir')) {
                   writer.setAttribute('dir', dir, item);
                 }
-                if (schema.checkAttribute(item, 'alignment')) {
+                /* Keep the user's alignment (center, justify...). Only when the direction actually flips,
+                   move blocks sitting at the old natural side to the new one (left <-> right). */
+                const align = item.getAttribute('alignment');
+                const oldNaturalAlign = previousDir === 'rtl' ? 'right' : 'left';
+                if (previousDir !== dir && schema.checkAttribute(item, 'alignment') && align === oldNaturalAlign) {
                   writer.setAttribute('alignment', targetAlign, item);
                 }
               }
@@ -5682,8 +5692,8 @@ class _CKEditorWebViewState extends State<CKEditorWebView> {
         } else {
           blocks.forEach(el => {
             el.setAttribute('dir', targetDir);
-            const currentAlign = el.style.textAlign;
-            if (!currentAlign || currentAlign === 'left' || currentAlign === 'right') {
+            /* Fill in the natural alignment only where none was chosen (a right-aligned line in LTR stays right) */
+            if (!el.style.textAlign) {
               el.style.textAlign = targetAlign;
             }
           });
@@ -5871,7 +5881,7 @@ class _CKEditorWebViewState extends State<CKEditorWebView> {
       if (!editable || !indicator) return;
       /* Estimate page based on content height (A4 ≈ 1120px at 96dpi) */
       const pageHeight = 1120;
-      const contentHeight = editable.scrollHeight;
+      const contentHeight = Math.max(editable.scrollHeight, editable.offsetHeight, editable.clientHeight, 1);
       const pages = Math.max(1, Math.ceil(contentHeight / pageHeight));
 
       const scroller = getEditorScrollContainer(editable);

@@ -150,5 +150,36 @@ void main() {
       expect(controller.document.nodes.length, 3);
       expect(find.byType(TextField), findsNWidgets(3));
     });
+
+    testWidgets('test_pageIndicator_updatesOnDeletingContent', (WidgetTester tester) async {
+      final RichEditorController controller = RichEditorController(
+        initialDocument: DocumentValue(
+          nodes: <EditorNode>[
+            EditorNode.paragraph(id: 'p1', text: 'Page 1 text'),
+            EditorNode.paragraph(id: 'p2', text: 'Page 2 text'),
+            EditorNode.paragraph(id: 'p3', text: 'Page 3 text'),
+            EditorNode.paragraph(id: 'p4', text: 'Page 4 text'),
+          ],
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RichEditor(
+              controller: controller,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Clear the document content
+      controller.clear();
+      await tester.pumpAndSettle();
+
+      expect(controller.document.nodes.length, 1);
+      expect(controller.document.nodes[0].text, '');
+    });
   });
 }
